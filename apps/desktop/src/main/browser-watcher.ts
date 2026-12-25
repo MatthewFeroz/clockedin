@@ -285,8 +285,7 @@ type BrowserName = "Brave Browser" | "Google Chrome";
 
 type BrowserTab = {
   browser: BrowserName;
-  windowIndex: number;
-  tabIndex: number;
+  id: string;
   url: string;
 };
 
@@ -316,13 +315,11 @@ const toAppleScriptLiteral = (value: string) => JSON.stringify(value);
 const buildListTabsScript = (browser: BrowserName) => `
 set output to ""
 tell application ${toAppleScriptLiteral(browser)}
-  repeat with windowIndex from 1 to count of windows
-    set currentWindow to window windowIndex
-    repeat with tabIndex from 1 to count of tabs of currentWindow
-      set currentTab to tab tabIndex of currentWindow
+  repeat with currentWindow in windows
+    repeat with currentTab in tabs of currentWindow
       set currentUrl to URL of currentTab
       if currentUrl is not missing value and currentUrl is not "" then
-        set output to output & (windowIndex as text) & "||" & (tabIndex as text) & "||" & currentUrl & linefeed
+        set output to output & (id of currentTab) & "||" & currentUrl & linefeed
       end if
     end repeat
   end repeat
@@ -330,14 +327,15 @@ end tell
 return output
 `;
 
-const buildCloseTabScript = (browser: BrowserName, windowIndex: number, tabIndex: number) => `
+const buildCloseTabScript = (browser: BrowserName, tabId: string) => `
 tell application ${toAppleScriptLiteral(browser)}
-  if (count of windows) >= ${windowIndex} then
-    set targetWindow to window ${windowIndex}
-    if (count of tabs of targetWindow) >= ${tabIndex} then
-      close tab ${tabIndex} of targetWindow
+  repeat with currentWindow in windows
+    set matchingTabs to (tabs of currentWindow whose id is ${toAppleScriptLiteral(tabId)})
+    if (count of matchingTabs) > 0 then
+      close item 1 of matchingTabs
+      return
     end if
-  end if
+  end repeat
 end tell
 `;
 
@@ -440,7 +438,7 @@ export class BrowserWatcher {
           continue;
         }
 
-        const detectionKey = getDetectionKey([browser, String(tab.windowIndex), String(tab.tabIndex), tab.url]);
+        const detectionKey = getDetectionKey([browser, tab.id, tab.url]);
         if (this.shouldSkipDetection(detectionKey)) {
           continue;
         }
@@ -584,15 +582,14 @@ export class BrowserWatcher {
         .map((line) => line.trim())
         .filter(Boolean)
         .map((line) => {
-          const [windowIndex, tabIndex, ...urlParts] = line.split("||");
+          const [id, ...urlParts] = line.split("||");
           return {
             browser,
-            windowIndex: Number(windowIndex),
-            tabIndex: Number(tabIndex),
+            id,
             url: urlParts.join("||")
           };
         })
-        .filter((tab) => Number.isFinite(tab.windowIndex) && Number.isFinite(tab.tabIndex) && tab.url.length > 0);
+        .filter((tab) => tab.id.length > 0 && tab.url.length > 0);
     } catch (error) {
       if (isScriptFailure(error)) {
         return [];
@@ -704,7 +701,7 @@ export class BrowserWatcher {
 
   private async closeMacTab(tab: BrowserTab) {
     try {
-      await execFileAsync("osascript", ["-e", buildCloseTabScript(tab.browser, tab.windowIndex, tab.tabIndex)]);
+      await execFileAsync("osascript", ["-e", buildCloseTabScript(tab.browser, tab.id)]);
     } catch {
       // Best effort. The distraction should still be recorded if the close fails.
     }
