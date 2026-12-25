@@ -28,6 +28,7 @@ let lastPunishmentAttemptId: string | null = null;
 let pendingBeepTimers: Array<ReturnType<typeof setTimeout>> = [];
 
 const BEEP_INTERVAL_MS = 320;
+const MAX_PUNISHMENT_BEEPS = 8;
 
 /**
  * Build a tiny 16×16 lavender circle icon for the system tray.
@@ -165,7 +166,7 @@ const createEnvironment = async () => {
     if (snapshot.punishment?.active) {
       if (snapshot.punishment.attemptId !== lastPunishmentAttemptId) {
         lastPunishmentAttemptId = snapshot.punishment.attemptId;
-        playPunishmentBeeps(getActiveSessionAttemptCount(snapshot));
+        playPunishmentBeeps(Math.min(getActiveSessionAttemptCount(snapshot), MAX_PUNISHMENT_BEEPS));
       }
 
       overlayWindow.show();

@@ -321,6 +321,16 @@ export class ClockedinStorage {
     return rows.map(this.mapAttemptRow);
   }
 
+  getSessionAttempts(sessionId: string): AttemptEvent[] {
+    const rows = this.db
+      .prepare(
+        "SELECT id, session_id, source, target_id, target_label, detected_at, platform, context_json, reason FROM attempt_events WHERE session_id = ? ORDER BY detected_at DESC"
+      )
+      .all(sessionId) as AttemptRow[];
+
+    return rows.map(this.mapAttemptRow);
+  }
+
   getRecentSessions(limit = 10): FocusSession[] {
     const rows = this.db
       .prepare(

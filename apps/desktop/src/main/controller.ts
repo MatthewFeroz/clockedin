@@ -41,11 +41,13 @@ export class DesktopController {
   }
 
   getSnapshot(): DesktopSnapshot {
+    const activeSession = this.getResolvedSession();
+
     return desktopSnapshotSchema.parse({
       blockedTargets: this.storage.getBlockedTargets(),
-      activeSession: this.getResolvedSession(),
+      activeSession,
       punishment: this.getResolvedPunishment(),
-      attempts: this.storage.getRecentAttempts(),
+      attempts: activeSession ? this.storage.getSessionAttempts(activeSession.id) : [],
       recentSessions: this.storage.getRecentSessions(),
       metrics: this.storage.getMetrics(),
       weeklyInsights: this.storage.getWeeklyInsights(),
