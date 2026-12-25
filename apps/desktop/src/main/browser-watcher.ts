@@ -433,6 +433,10 @@ export class BrowserWatcher {
     }
 
     for (const browser of BROWSERS) {
+      if (!(await this.isMacBrowserRunning(browser))) {
+        continue;
+      }
+
       const tabs = await this.listTabs(browser);
       for (const tab of tabs) {
         const target = websiteTargets.find((candidate) => this.matchesWebsiteTarget(tab.url, candidate));
@@ -573,6 +577,18 @@ export class BrowserWatcher {
       if (!closedAnyWindow) {
         break;
       }
+    }
+  }
+
+  private async isMacBrowserRunning(browser: BrowserName) {
+    try {
+      const { stdout } = await execFileAsync("osascript", [
+        "-e",
+        `application ${toAppleScriptLiteral(browser)} is running`
+      ]);
+      return stdout.trim() === "true";
+    } catch {
+      return false;
     }
   }
 
