@@ -72,6 +72,41 @@ describe("ClockedinStorage", () => {
     storage.close();
   });
 
+  it("returns every attempt from the requested session only", () => {
+    const dir = mkdtempSync(join(tmpdir(), "clockedin-storage-"));
+    tempDirs.push(dir);
+    const storage = new ClockedinStorage(join(dir, "clockedin.db"));
+
+    const recordAttempts = (sessionId: string, count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        storage.recordAttempt({
+          sessionId,
+          source: "native-helper",
+          targetId: "website-youtube",
+          targetLabel: "YouTube",
+          platform: "macos",
+          context: {
+            url: `https://youtube.com/watch?v=${index}`
+          }
+        });
+      }
+    };
+
+    const earlier = storage.startSession(60);
+    recordAttempts(earlier.id, 3);
+    storage.finishSession(earlier.id, "completed");
+    const current = storage.startSession(60);
+
+    expect(storage.getSessionAttempts(current.id)).toHaveLength(0);
+
+    recordAttempts(current.id, 12);
+
+    expect(storage.getSessionAttempts(current.id)).toHaveLength(12);
+    expect(storage.getSessionAttempts(earlier.id)).toHaveLength(3);
+
+    storage.close();
+  });
+
   it("backfills newly added default blockers into existing databases", () => {
     const dir = mkdtempSync(join(tmpdir(), "clockedin-storage-"));
     tempDirs.push(dir);
