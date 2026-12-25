@@ -81,11 +81,6 @@ export class ClockedinStorage {
   }
 
   private initialize() {
-    const insertBlockedTarget = this.db.prepare(`
-      INSERT INTO blocked_targets (id, kind, label, enabled, match_json)
-      VALUES (@id, @kind, @label, @enabled, @match_json)
-    `);
-
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS blocked_targets (
         id TEXT PRIMARY KEY,
@@ -129,6 +124,11 @@ export class ClockedinStorage {
         key TEXT PRIMARY KEY,
         value_json TEXT NOT NULL
       );
+    `);
+
+    const insertBlockedTarget = this.db.prepare(`
+      INSERT INTO blocked_targets (id, kind, label, enabled, match_json)
+      VALUES (@id, @kind, @label, @enabled, @match_json)
     `);
 
     const targetCount = this.db.prepare("SELECT COUNT(*) as count FROM blocked_targets").get() as {
