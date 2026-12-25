@@ -16,6 +16,9 @@
     "test": "bun x vitest run",
     "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/storage typecheck && bun run --cwd apps/desktop typecheck"
   },
+  "overrides": {
+    "yauzl": "^3.4.0"
+  },
   "devDependencies": {
     "@types/node": "^24.6.0",
     "typescript": "^5.9.3",
