@@ -185,6 +185,7 @@ const createEnvironment = async () => {
     isQuitting = true;
     clearPendingBeeps();
     browserWatcher.stop();
+    overlayWindow.destroy();
     storage.close();
   });
 };
